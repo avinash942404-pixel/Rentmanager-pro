@@ -1,0 +1,939 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>RentManager Pro - PG & Property Manager</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f1f5f9;
+    }
+    /* Custom scrollbar for clean mobile look */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .safe-pb {
+      padding-bottom: max(5.5rem, env(safe-area-inset-bottom));
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Mobile App Shell Wrapper -->
+  <div class="mx-auto max-w-md min-h-screen bg-slate-50 shadow-2xl relative flex flex-col">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+          <i class="fa-solid fa-building-user text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight flex items-center gap-1.5">
+            RentManager Pro
+            <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full">PG</span>
+          </h1>
+          <select id="propertySwitcher" onchange="changeProperty(this.value)" class="text-xs text-slate-500 font-medium bg-transparent outline-none cursor-pointer pr-2 -ml-0.5">
+            <option value="Sunrise PG (Sector 62)">Sunrise PG (Sector 62)</option>
+            <option value="Royal Residency">Royal Residency</option>
+            <option value="All Properties">All Properties</option>
+          </select>
+        </div>
+      </div>
+
+      <button onclick="openModal('tenantModal')" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+        <i class="fa-solid fa-plus"></i> Add
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 safe-pb">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="space-y-4 fade-in">
+        <!-- Welcome Banner -->
+        <div class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-700 rounded-2xl p-4 text-white shadow-lg shadow-indigo-200/70">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs text-indigo-100 font-medium">Monthly Collection Target</p>
+              <h2 id="dash-target" class="text-2xl font-extrabold mt-0.5 tracking-tight">₹0</h2>
+            </div>
+            <span id="dash-month-badge" class="text-[11px] font-semibold bg-white/20 backdrop-blur px-2.5 py-1 rounded-full">
+              Dec 2026
+            </span>
+          </div>
+
+          <!-- Progress Bar: Rent Collection -->
+          <div class="mt-4">
+            <div class="flex justify-between text-xs mb-1.5 text-indigo-100">
+              <span>Collected: <strong id="dash-collected-inline" class="text-white">₹0</strong></span>
+              <span id="dash-collection-pct" class="font-bold text-white">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden">
+              <div id="dash-collection-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Summary Cards -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500">Total Beds</span>
+              <div class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-bed"></i>
+              </div>
+            </div>
+            <p id="dash-total-beds" class="text-xl font-bold text-slate-900">12</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Across 4 rooms</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500">Occupied / Vacant</span>
+              <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-user-check"></i>
+              </div>
+            </div>
+            <p class="text-xl font-bold text-slate-900">
+              <span id="dash-occupied" class="text-emerald-600">0</span>
+              <span class="text-slate-300 font-normal">/</span>
+              <span id="dash-vacant" class="text-amber-500">0</span>
+            </p>
+            <p id="dash-occupancy-text" class="text-[11px] text-slate-400 mt-0.5">0% occupancy</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500">Rent Collected</span>
+              <div class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+              </div>
+            </div>
+            <p id="dash-collected" class="text-xl font-bold text-emerald-600">₹0</p>
+            <p id="dash-paid-count" class="text-[11px] text-slate-400 mt-0.5">0 tenants paid</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500">Pending Dues</span>
+              <div class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-clock"></i>
+              </div>
+            </div>
+            <p id="dash-pending" class="text-xl font-bold text-rose-600">₹0</p>
+            <p id="dash-pending-count" class="text-[11px] text-slate-400 mt-0.5">0 tenants pending</p>
+          </div>
+        </div>
+
+        <!-- Occupancy Progress Bar Card -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">Occupancy Overview</h3>
+            <span id="dash-occ-pct" class="text-xs font-bold text-indigo-600">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="dash-occ-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Quick Actions Row -->
+        <div>
+          <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5 px-1">Quick Actions</h3>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="openModal('tenantModal')" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex flex-col items-center gap-1.5 active:scale-95 transition">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <i class="fa-solid fa-user-plus"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-700 text-center leading-tight">Add Tenant</span>
+            </button>
+
+            <button onclick="switchTab('collection')" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex flex-col items-center gap-1.5 active:scale-95 transition">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i class="fa-solid fa-wallet"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-700 text-center leading-tight">Collect Rent</span>
+            </button>
+
+            <button onclick="switchTab('collection')" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex flex-col items-center gap-1.5 active:scale-95 transition">
+              <div class="w-10 h-10 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+                <i class="fa-brands fa-whatsapp text-lg"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-700 text-center leading-tight">Reminder</span>
+            </button>
+
+            <button onclick="openModal('expenseModal')" class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex flex-col items-center gap-1.5 active:scale-95 transition">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i class="fa-solid fa-receipt"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-slate-700 text-center leading-tight">Add Expense</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Pending Dues Preview -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Urgent Rent Dues</h3>
+            <button onclick="switchTab('collection')" class="text-xs font-semibold text-indigo-600">View All</button>
+          </div>
+          <div id="dash-urgent-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TENANTS ==================== -->
+      <section id="tab-tenants" class="space-y-3.5 hidden fade-in">
+        <!-- Search Bar -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            id="tenantSearch"
+            type="text"
+            oninput="renderTenants()"
+            placeholder="Search by name, room or phone..."
+            class="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+          />
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button onclick="setTenantFilter('All')" id="filter-All" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition">All</button>
+          <button onclick="setTenantFilter('Paid')" id="filter-Paid" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition">Paid</button>
+          <button onclick="setTenantFilter('Pending')" id="filter-Pending" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition">Pending</button>
+        </div>
+
+        <!-- Tenants List -->
+        <div id="tenants-list" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: COLLECTION ==================== -->
+      <section id="tab-collection" class="space-y-4 hidden fade-in">
+        <!-- Pending Dues Header -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Pending Dues</h2>
+            <p class="text-xs text-slate-500">Send WhatsApp reminders or mark rent paid</p>
+          </div>
+          <span id="collection-pending-total" class="text-xs font-bold bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full">₹0</span>
+        </div>
+
+        <div id="collection-pending-list" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Collected History -->
+        <div class="pt-2">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-base font-bold text-slate-900">Collected History</h2>
+            <span id="collection-paid-total" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">₹0</span>
+          </div>
+          <div id="collection-history-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: MORE (EXPENSES & COMPLAINTS) ==================== -->
+      <section id="tab-more" class="space-y-5 hidden fade-in">
+        <!-- Expenses Section -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Monthly Expenses</h2>
+              <p class="text-xs text-slate-500">Total: <strong id="total-expense-amt" class="text-slate-800">₹0</strong></p>
+            </div>
+            <button onclick="openModal('expenseModal')" class="bg-slate-900 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-plus"></i> Add
+            </button>
+          </div>
+          <div id="expenses-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Complaints Section -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Complaints & Maintenance</h2>
+              <p class="text-xs text-slate-500"><span id="open-complaints-count">0</span> open issues</p>
+            </div>
+            <button onclick="openModal('complaintModal')" class="bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 active:scale-95 transition">
+              <i class="fa-solid fa-plus"></i> Log Issue
+            </button>
+          </div>
+          <div id="complaints-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Data Reset / APK Info Card -->
+        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 text-xs text-indigo-900 space-y-2">
+          <div class="flex items-center gap-2 font-bold">
+            <i class="fa-solid fa-mobile-screen-button text-indigo-600"></i>
+            <span>Ready for Android APK</span>
+          </div>
+          <p class="text-indigo-700 leading-relaxed">
+            All data is saved locally in your browser. Host this file and convert to <strong>.apk</strong> using PWABuilder or Capacitor for your clients.
+          </p>
+          <button onclick="resetDemoData()" class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-600 bg-white border border-rose-200 px-3 py-1.5 rounded-lg">
+            <i class="fa-solid fa-rotate-left"></i> Reset Demo Data
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 flex items-center justify-around z-30">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-indigo-600 transition">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="text-[10px] font-semibold">Dashboard</span>
+      </button>
+      <button onclick="switchTab('tenants')" id="nav-tenants" class="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-400 transition">
+        <i class="fa-solid fa-users text-lg"></i>
+        <span class="text-[10px] font-semibold">Tenants</span>
+      </button>
+      <button onclick="switchTab('collection')" id="nav-collection" class="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-400 transition relative">
+        <i class="fa-solid fa-indian-rupee-sign text-lg"></i>
+        <span class="text-[10px] font-semibold">Collection</span>
+        <span id="nav-pending-dot" class="hidden absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-rose-500"></span>
+      </button>
+      <button onclick="switchTab('more')" id="nav-more" class="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-slate-400 transition">
+        <i class="fa-solid fa-grid-2 text-lg fa-border-all"></i>
+        <span class="text-[10px] font-semibold">More</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <i class="fa-solid fa-circle-check text-emerald-400"></i>
+      <span id="toast-msg">Saved!</span>
+    </div>
+
+    <!-- ==================== MODAL: ADD TENANT ==================== -->
+    <div id="tenantModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Add New Tenant</h3>
+          <button onclick="closeModal('tenantModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form onsubmit="handleAddTenant(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Full Name *</label>
+            <input id="t-name" required type="text" placeholder="e.g., Rohit Kumar" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Phone Number *</label>
+              <input id="t-phone" required type="tel" pattern="[0-9]{10}" placeholder="9876543210" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Room No. *</label>
+              <input id="t-room" required type="text" placeholder="e.g., 104" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Monthly Rent (₹) *</label>
+              <input id="t-rent" required type="number" min="1000" placeholder="8500" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Security Deposit (₹)</label>
+              <input id="t-deposit" type="number" placeholder="10000" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Join Date</label>
+              <input id="t-date" type="date" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Rent Status</label>
+              <select id="t-status" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm shadow-md shadow-indigo-200 mt-2">
+            Save Tenant
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD EXPENSE ==================== -->
+    <div id="expenseModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Add Monthly Expense</h3>
+          <button onclick="closeModal('expenseModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form onsubmit="handleAddExpense(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Category *</label>
+            <select id="e-category" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+              <option value="Electricity">Electricity</option>
+              <option value="Water">Water</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Salary">Staff Salary</option>
+              <option value="WiFi / Other">WiFi / Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Description *</label>
+            <input id="e-title" required type="text" placeholder="e.g., Floor 1 Bijli Bill" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Amount (₹) *</label>
+              <input id="e-amount" required type="number" min="1" placeholder="4500" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">Date</label>
+              <input id="e-date" type="date" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 rounded-xl text-sm mt-2">
+            Log Expense
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD COMPLAINT ==================== -->
+    <div id="complaintModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-slate-900">Log Maintenance Issue</h3>
+          <button onclick="closeModal('complaintModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <form onsubmit="handleAddComplaint(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Room No. *</label>
+            <input id="c-room" required type="text" placeholder="e.g., 102" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Issue Details *</label>
+            <input id="c-title" required type="text" placeholder="e.g., Bathroom tap leaking" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl text-sm mt-2">
+            Submit Complaint
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'rentmanager_pro_data_v1';
+    const TOTAL_BEDS = 12;
+
+    const DEFAULT_DATA = {
+      propertyName: 'Sunrise PG (Sector 62)',
+      tenants: [
+        { id: 1, name: 'Rahul Sharma', phone: '9876543210', room: '101', rent: 8500, deposit: 10000, joinDate: '2026-06-01', status: 'Paid', dueDate: '5 Dec' },
+        { id: 2, name: 'Amit Verma', phone: '9811223344', room: '102', rent: 7500, deposit: 8000, joinDate: '2026-08-15', status: 'Pending', dueDate: '5 Dec' },
+        { id: 3, name: 'Priya Singh', phone: '9910099100', room: '103', rent: 9500, deposit: 12000, joinDate: '2026-04-10', status: 'Paid', dueDate: '5 Dec' },
+        { id: 4, name: 'Vikas Yadav', phone: '9899887766', room: '104', rent: 7000, deposit: 7000, joinDate: '2026-09-01', status: 'Pending', dueDate: '5 Dec' },
+        { id: 5, name: 'Sneha Gupta', phone: '9711554433', room: '103', rent: 9500, deposit: 10000, joinDate: '2026-07-05', status: 'Paid', dueDate: '5 Dec' },
+        { id: 6, name: 'Arjun Mehta', phone: '9820011223', room: '101', rent: 8500, deposit: 10000, joinDate: '2026-10-01', status: 'Pending', dueDate: '5 Dec' },
+        { id: 7, name: 'Karan Patel', phone: '9650012345', room: '102', rent: 7500, deposit: 8000, joinDate: '2026-05-20', status: 'Paid', dueDate: '5 Dec' }
+      ],
+      payments: [
+        { id: 101, tenantId: 1, name: 'Rahul Sharma', room: '101', amount: 8500, date: '03 Dec 2026' },
+        { id: 102, tenantId: 3, name: 'Priya Singh', room: '103', amount: 9500, date: '04 Dec 2026' },
+        { id: 103, tenantId: 5, name: 'Sneha Gupta', room: '103', amount: 9500, date: '05 Dec 2026' },
+        { id: 104, tenantId: 7, name: 'Karan Patel', room: '102', amount: 7500, date: '05 Dec 2026' }
+      ],
+      expenses: [
+        { id: 201, category: 'Electricity', title: 'Main Meter Electricity Bill', amount: 6800, date: '2026-12-02' },
+        { id: 202, category: 'Salary', title: 'Caretaker / Cook Salary', amount: 12000, date: '2026-12-01' },
+        { id: 203, category: 'WiFi / Other', title: 'Airtel Fiber Broadband', amount: 1179, date: '2026-12-05' }
+      ],
+      complaints: [
+        { id: 301, room: '102', title: 'Geyser heating slowly', status: 'Open', date: '06 Dec' },
+        { id: 302, room: '104', title: 'Room bulb replacement', status: 'Resolved', date: '02 Dec' }
+      ]
+    };
+
+    let state = loadState();
+    let currentFilter = 'All';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function changeProperty(name) {
+      state.propertyName = name;
+      saveState();
+      showToast('Switched to ' + name);
+    }
+
+    function switchTab(tab) {
+      const tabs = ['dashboard', 'tenants', 'collection', 'more'];
+      tabs.forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          btn.classList.add('text-indigo-600');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('text-indigo-600');
+          btn.classList.add('text-slate-400');
+        }
+      });
+      renderAll();
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      const today = new Date().toISOString().split('T')[0];
+      if (id === 'tenantModal') document.getElementById('t-date').value = today;
+      if (id === 'expenseModal') document.getElementById('e-date').value = today;
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function setTenantFilter(filter) {
+      currentFilter = filter;
+      ['All', 'Paid', 'Pending'].forEach(f => {
+        const btn = document.getElementById('filter-' + f);
+        if (f === filter) {
+          btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-600 transition';
+        }
+      });
+      renderTenants();
+    }
+
+    function renderDashboard() {
+      const occupied = state.tenants.length;
+      const vacant = Math.max(0, TOTAL_BEDS - occupied);
+      const occPct = Math.min(100, Math.round((occupied / TOTAL_BEDS) * 100));
+
+      const totalRent = state.tenants.reduce((sum, t) => sum + Number(t.rent), 0);
+      const paidTenants = state.tenants.filter(t => t.status === 'Paid');
+      const pendingTenants = state.tenants.filter(t => t.status === 'Pending');
+
+      const collected = paidTenants.reduce((sum, t) => sum + Number(t.rent), 0);
+      const pending = pendingTenants.reduce((sum, t) => sum + Number(t.rent), 0);
+      const colPct = totalRent > 0 ? Math.round((collected / totalRent) * 100) : 0;
+
+      document.getElementById('dash-target').textContent = formatINR(totalRent);
+      document.getElementById('dash-collected-inline').textContent = formatINR(collected);
+      document.getElementById('dash-collection-pct').textContent = colPct + '%';
+      document.getElementById('dash-collection-bar').style.width = colPct + '%';
+
+      document.getElementById('dash-total-beds').textContent = TOTAL_BEDS;
+      document.getElementById('dash-occupied').textContent = occupied;
+      document.getElementById('dash-vacant').textContent = vacant;
+      document.getElementById('dash-occupancy-text').textContent = occPct + '% occupancy';
+
+      document.getElementById('dash-collected').textContent = formatINR(collected);
+      document.getElementById('dash-paid-count').textContent = paidTenants.length + ' tenants paid';
+      document.getElementById('dash-pending').textContent = formatINR(pending);
+      document.getElementById('dash-pending-count').textContent = pendingTenants.length + ' tenants pending';
+
+      document.getElementById('dash-occ-pct').textContent = occPct + '%';
+      document.getElementById('dash-occ-bar').style.width = occPct + '%';
+
+      // Red dot on Collection tab if pending dues exist
+      document.getElementById('nav-pending-dot').classList.toggle('hidden', pendingTenants.length === 0);
+
+      // Urgent dues preview
+      const urgentEl = document.getElementById('dash-urgent-list');
+      if (pendingTenants.length === 0) {
+        urgentEl.innerHTML = `<div class="text-center py-4 text-xs text-emerald-600 font-semibold"><i class="fa-solid fa-party-horn mr-1"></i> All rents collected for this month!</div>`;
+      } else {
+        urgentEl.innerHTML = pendingTenants.slice(0, 3).map(t => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 font-bold text-xs flex items-center justify-center">
+                ${t.room}
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">${t.name}</p>
+                <p class="text-[11px] text-slate-500">Due: ${t.dueDate || '5th'} • ${formatINR(t.rent)}</p>
+              </div>
+            </div>
+            <button onclick="markPaid(${t.id})" class="text-[11px] font-semibold bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg active:scale-95 transition">
+              Mark Paid
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderTenants() {
+      const q = document.getElementById('tenantSearch').value.toLowerCase().trim();
+      const filtered = state.tenants.filter(t => {
+        const matchFilter = currentFilter === 'All' || t.status === currentFilter;
+        const matchQuery = !q || t.name.toLowerCase().includes(q) || t.room.toLowerCase().includes(q) || t.phone.includes(q);
+        return matchFilter && matchQuery;
+      });
+
+      const listEl = document.getElementById('tenants-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-400 border border-dashed border-slate-200">No tenants found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-2.5">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-xs flex flex-col items-center justify-center">
+                <span class="text-[9px] text-indigo-400 leading-none">RM</span>
+                <span>${t.room}</span>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">${t.name}</h4>
+                <p class="text-xs text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${t.phone}</p>
+              </div>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${t.status === 'Paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              ${t.status}
+            </span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+            <div>
+              <span class="text-slate-400">Rent:</span>
+              <strong class="text-slate-800 ml-0.5">${formatINR(t.rent)}</strong>
+              <span class="text-slate-300 mx-1.5">|</span>
+              <span class="text-slate-400">Due:</span>
+              <strong class="text-slate-700 ml-0.5">${t.dueDate || '5th'}</strong>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleTenantStatus(${t.id})" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${t.status === 'Paid' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">
+                ${t.status === 'Paid' ? 'Mark Pending' : 'Mark Paid'}
+              </button>
+              <button onclick="deleteTenant(${t.id})" class="w-7 h-7 rounded-lg bg-slate-100 text-slate-400 hover:text-rose-600 flex items-center justify-center">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCollection() {
+      const pendingTenants = state.tenants.filter(t => t.status === 'Pending');
+      const pendingTotal = pendingTenants.reduce((s, t) => s + Number(t.rent), 0);
+      document.getElementById('collection-pending-total').textContent = formatINR(pendingTotal);
+
+      const pendingEl = document.getElementById('collection-pending-list');
+      if (pendingTenants.length === 0) {
+        pendingEl.innerHTML = `<div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 text-center text-xs font-semibold text-emerald-700">All rents are paid! Great job.</div>`;
+      } else {
+        pendingEl.innerHTML = pendingTenants.map(t => {
+          const msg = encodeURIComponent(
+            `Namaste ${t.name} ji,\n\nAapka ${state.propertyName} (Room ${t.room}) ka monthly rent ${formatINR(t.rent)} pending hai. Kripya jald se jald pay karke confirmation bhej dein.\n\nDhanyawad!`
+          );
+          const waLink = `https://wa.me/91${t.phone}?text=${msg}`;
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900">${t.name}</h4>
+                  <p class="text-xs text-slate-500">Room ${t.room} • ${t.phone}</p>
+                </div>
+                <p class="text-base font-extrabold text-rose-600">${formatINR(t.rent)}</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
+                  <i class="fa-brands fa-whatsapp text-sm"></i> Remind
+                </a>
+                <button onclick="markPaid(${t.id})" class="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2.5 rounded-xl active:scale-95 transition">
+                  <i class="fa-solid fa-check"></i> Mark Paid
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const paidTotal = state.payments.reduce((s, p) => s + Number(p.amount), 0);
+      document.getElementById('collection-paid-total').textContent = formatINR(paidTotal);
+      const historyEl = document.getElementById('collection-history-list');
+      if (state.payments.length === 0) {
+        historyEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">No payments logged yet.</div>`;
+      } else {
+        historyEl.innerHTML = [...state.payments].reverse().map(p => `
+          <div class="bg-white rounded-xl p-3 border border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-check-double"></i>
+              </div>
+              <div>
+                <p class="text-xs font-bold text-slate-800">${p.name} <span class="text-slate-400 font-normal">(Rm ${p.room})</span></p>
+                <p class="text-[11px] text-slate-400">${p.date}</p>
+              </div>
+            </div>
+            <span class="text-xs font-bold text-emerald-600">+${formatINR(p.amount)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderMore() {
+      const totalExp = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+      document.getElementById('total-expense-amt').textContent = formatINR(totalExp);
+
+      const expEl = document.getElementById('expenses-list');
+      expEl.innerHTML = state.expenses.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-3">No expenses added.</div>`
+        : [...state.expenses].reverse().map(e => `
+          <div class="bg-white rounded-xl p-3 border border-slate-100 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">${e.category}</span>
+              <p class="text-xs font-bold text-slate-800 mt-1">${e.title}</p>
+              <p class="text-[10px] text-slate-400">${e.date}</p>
+            </div>
+            <p class="text-sm font-bold text-slate-900">${formatINR(e.amount)}</p>
+          </div>
+        `).join('');
+
+      const openCount = state.complaints.filter(c => c.status === 'Open').length;
+      document.getElementById('open-complaints-count').textContent = openCount;
+
+      const compEl = document.getElementById('complaints-list');
+      compEl.innerHTML = state.complaints.length === 0
+        ? `<div class="text-xs text-slate-400 text-center py-3">No complaints logged.</div>`
+        : [...state.complaints].reverse().map(c => `
+          <div class="bg-white rounded-xl p-3 border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Room ${c.room}: ${c.title}</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">Logged ${c.date}</p>
+            </div>
+            <button onclick="toggleComplaint(${c.id})" class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${c.status === 'Open' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
+              ${c.status}
+            </button>
+          </div>
+        `).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('propertySwitcher').value = state.propertyName || 'Sunrise PG (Sector 62)';
+      renderDashboard();
+      renderTenants();
+      renderCollection();
+      renderMore();
+    }
+
+    function handleAddTenant(e) {
+      e.preventDefault();
+      const newTenant = {
+        id: Date.now(),
+        name: document.getElementById('t-name').value.trim(),
+        phone: document.getElementById('t-phone').value.trim(),
+        room: document.getElementById('t-room').value.trim(),
+        rent: Number(document.getElementById('t-rent').value),
+        deposit: Number(document.getElementById('t-deposit').value || 0),
+        joinDate: document.getElementById('t-date').value,
+        status: document.getElementById('t-status').value,
+        dueDate: '5 Dec'
+      };
+      state.tenants.unshift(newTenant);
+      if (newTenant.status === 'Paid') {
+        state.payments.push({
+          id: Date.now() + 1,
+          tenantId: newTenant.id,
+          name: newTenant.name,
+          room: newTenant.room,
+          amount: newTenant.rent,
+          date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+        });
+      }
+      saveState();
+      e.target.reset();
+      closeModal('tenantModal');
+      renderAll();
+      showToast('Tenant added successfully!');
+    }
+
+    function markPaid(id) {
+      const t = state.tenants.find(x => x.id === id);
+      if (!t || t.status === 'Paid') return;
+      t.status = 'Paid';
+      state.payments.push({
+        id: Date.now(),
+        tenantId: t.id,
+        name: t.name,
+        room: t.room,
+        amount: t.rent,
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      });
+      saveState();
+      renderAll();
+      showToast(`${t.name}'s rent marked Paid!`);
+    }
+
+    function toggleTenantStatus(id) {
+      const t = state.tenants.find(x => x.id === id);
+      if (!t) return;
+      if (t.status === 'Pending') {
+        markPaid(id);
+      } else {
+        t.status = 'Pending';
+        saveState();
+        renderAll();
+        showToast(`${t.name} marked Pending`);
+      }
+    }
+
+    function deleteTenant(id) {
+      state.tenants = state.tenants.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+      showToast('Tenant removed');
+    }
+
+    function handleAddExpense(e) {
+      e.preventDefault();
+      state.expenses.push({
+        id: Date.now(),
+        category: document.getElementById('e-category').value,
+        title: document.getElementById('e-title').value.trim(),
+        amount: Number(document.getElementById('e-amount').value),
+        date: document.getElementById('e-date').value
+      });
+      saveState();
+      e.target.reset();
+      closeModal('expenseModal');
+      renderAll();
+      showToast('Expense logged!');
+    }
+
+    function handleAddComplaint(e) {
+      e.preventDefault();
+      state.complaints.push({
+        id: Date.now(),
+        room: document.getElementById('c-room').value.trim(),
+        title: document.getElementById('c-title').value.trim(),
+        status: 'Open',
+        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+      });
+      saveState();
+      e.target.reset();
+      closeModal('complaintModal');
+      renderAll();
+      showToast('Complaint logged!');
+    }
+
+    function toggleComplaint(id) {
+      const c = state.complaints.find(x => x.id === id);
+      if (!c) return;
+      c.status = c.status === 'Open' ? 'Resolved' : 'Open';
+      saveState();
+      renderAll();
+      showToast('Status updated to ' + c.status);
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      renderAll();
+      showToast('Demo data restored');
+    }
+
+    window.onload = function () {
+      renderAll();
+    };
+  </script>
+</body>
+</html>
+```
